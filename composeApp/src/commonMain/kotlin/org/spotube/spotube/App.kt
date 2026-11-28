@@ -81,6 +81,7 @@ import org.koin.core.annotation.KoinExperimentalAPI
 import org.jetbrains.compose.resources.StringResource
 import spotube.composeapp.generated.resources.Res
 import spotube.composeapp.generated.resources.jam_screen_title
+import spotube.composeapp.generated.resources.dj_screen_title
 import spotube.composeapp.generated.resources.library_tab_albums
 import spotube.composeapp.generated.resources.library_tab_artists
 import spotube.composeapp.generated.resources.library_tab_downloads
