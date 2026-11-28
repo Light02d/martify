@@ -24,6 +24,7 @@ import org.spotube.spotube.modules.blacklist.BlacklistScreen
 import org.spotube.spotube.modules.devices.DevicesScreen
 import org.spotube.spotube.modules.devices.RemoteControlScreen
 import org.spotube.spotube.modules.jam.JamScreen
+import org.spotube.spotube.modules.dj.DjScreen
 import org.spotube.spotube.modules.home.HomeScreen
 import org.spotube.spotube.modules.library.LibraryScreen
 import org.spotube.spotube.modules.library.local.album.LocalAlbumScreen
@@ -113,6 +114,9 @@ sealed interface Routes : NavKey {
 
     @Serializable
     data object JamSettings : Routes
+
+    @Serializable
+    data object Dj : Routes
 
     @Serializable
     data object ThemeSettings : Routes
@@ -247,6 +251,11 @@ val navigationModule = module {
     }
     navigation<Routes.Jam> {
         JamScreen(navigationCommands = get())
+    }
+    navigation<Routes.Dj> {
+        MetadataPluginGuard {
+            DjScreen()
+        }
     }
     navigation<Routes.JamSettings> {
         JamSettingsScreen(viewModel = koinViewModel())

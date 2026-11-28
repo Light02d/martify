@@ -95,6 +95,8 @@ import spotube.composeapp.generated.resources.support_button_label
 import spotube.composeapp.generated.resources.devices_title
 import spotube.composeapp.generated.resources.home_title_browse
 import spotube.composeapp.generated.resources.jam_screen_title
+import spotube.composeapp.generated.resources.dj_screen_title
+import org.spotube.spotube.resources.iconsax.IconsaxMagic
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import org.jetbrains.compose.resources.Font
@@ -163,6 +165,15 @@ fun HomeScreen(viewModel: HomeScreenViewModel) {
             },
             actions = {
                 if (isSmallScreen) {
+                    MillenniumIconButton(
+                        onClick = { navigationCommands.navigateTo(Routes.Dj) },
+                        style = MillenniumIconButtonStyle.Quiet
+                    ) {
+                        AppIcon(
+                            imageVector = Iconsax.IconsaxMagic,
+                            contentDescription = stringResource(Res.string.dj_screen_title)
+                        )
+                    }
                     MillenniumIconButton(
                         onClick = { navigationCommands.navigateTo(Routes.Devices) },
                         style = MillenniumIconButtonStyle.Quiet

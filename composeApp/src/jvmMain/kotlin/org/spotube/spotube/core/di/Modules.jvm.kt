@@ -39,6 +39,7 @@ actual val platformModules = module {
     single<AudioPlayerInterface> { AudioPlayer(Unit) }
     single<LocalMediaDiscoveryService> { JvmLocalMediaDiscoveryService() }
     single<ShareService> { JvmShareService() }
+    single<org.spotube.spotube.core.dj.DjSpeechEngine> { org.spotube.spotube.core.dj.JvmDjSpeechEngine() }
     single { SystemTrayService(get(), get(), get()) }
     single { SystemMediaControlService(get()) } withOptions { createdAtStart() }
 }

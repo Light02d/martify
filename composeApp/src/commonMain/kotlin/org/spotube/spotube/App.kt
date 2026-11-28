@@ -65,6 +65,7 @@ import org.spotube.spotube.resources.iconsax.Iconsax
 import org.spotube.spotube.resources.iconsax.IconsaxCd
 import org.spotube.spotube.resources.iconsax.IconsaxDirectboxReceive
 import org.spotube.spotube.resources.iconsax.IconsaxHome
+import org.spotube.spotube.resources.iconsax.IconsaxMagic
 import org.spotube.spotube.resources.iconsax.IconsaxMirrorScreenRegular
 import org.spotube.spotube.resources.iconsax.IconsaxMusicDashboard
 import org.spotube.spotube.resources.iconsax.IconsaxMusicLibrary
@@ -110,6 +111,7 @@ private val tabs = listOf<NavigationItem>(
 )
 
 val sidebarTabs = tabs + listOf(
+    NavigationItem.Tab<Any>(Res.string.dj_screen_title, Iconsax.IconsaxMagic, Routes.Dj),
     NavigationItem.Group(
         Res.string.library_toolbar_compact_title,
         items = listOf(

@@ -33,6 +33,7 @@ actual val platformModules = module {
     single<AudioPlayerInterface> { AudioPlayer(get<Context>()) }
     single<LocalMediaDiscoveryService> { AndroidLocalMediaDiscoveryService(get()) }
     single<ShareService> { AndroidShareService(get()) }
+    single<org.spotube.spotube.core.dj.DjSpeechEngine> { org.spotube.spotube.core.dj.AndroidDjSpeechEngine(get<Context>()) }
     single {
         MediaBrowseHelper(
             pluginManager = get(),

@@ -54,6 +54,7 @@ import org.spotube.spotube.modules.devices.DevicesViewModel
 import org.spotube.spotube.modules.devices.RemoteControlViewModel
 import org.spotube.spotube.modules.shell.ConnectStatusViewModel
 import org.spotube.spotube.modules.jam.JamViewModel
+import org.spotube.spotube.modules.dj.DjViewModel
 import org.spotube.spotube.modules.downloads.DownloadManager
 import org.spotube.spotube.modules.downloads.DownloadsViewModel
 import org.spotube.spotube.modules.home.HomeScreenRepository
@@ -341,6 +342,25 @@ val sharedModules = module {
 
     // Scrobbling
     single { ScrobbleManager(get(), get(), get()) } withOptions { createdAtStart() }
+
+    // DJ: history is created at start so it learns from every play, not only DJ sessions.
+    single { org.spotube.spotube.core.dj.DjHistoryRepository(get(), get(), get()) } withOptions { createdAtStart() }
+    single { org.spotube.spotube.core.dj.DjLineupBuilder(get(), get(), get()) }
+    single { org.spotube.spotube.core.dj.DjLlmClient(get()) }
+    single { org.spotube.spotube.core.dj.DjCommentary(get()) }
+    single {
+        org.spotube.spotube.core.dj.DjService(
+            audioPlayer = get(),
+            audioPlayerQueue = get(),
+            pluginProvider = get(),
+            settingsSource = get(),
+            lineupBuilder = get(),
+            historyRepository = get(),
+            commentary = get(),
+            llmClient = get(),
+            speechEngine = get())
+    }
+    viewModelOf(::DjViewModel)
 
     factory { (tag: String?) ->
         if (tag != null) {

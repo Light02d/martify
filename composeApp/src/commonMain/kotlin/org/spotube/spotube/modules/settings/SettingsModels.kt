@@ -30,6 +30,23 @@ enum class Theme {
 }
 
 @Serializable
+enum class DjCommentaryLevel {
+    /** Introduces every set and drops in between tracks. */
+    FULL,
+
+    /** Only a short hello when the DJ starts and when it switches sets. */
+    BRIEF,
+
+    /** Never talks; the DJ still picks the music. */
+    OFF
+}
+
+@Serializable
+enum class DjPersona {
+    HYPE, CHILL, STORYTELLER
+}
+
+@Serializable
 enum class DownloadFolderLocation {
     PUBLIC,
     APP_DATA,
@@ -78,6 +95,25 @@ data class UserSettings(
     val lastJamCode: String = "",
     /** Random per-install secret behind this device's jam identities (see `jamParticipantKey`). */
     val jamDeviceKey: String = "",
+
+    // DJ
+    /** How much the DJ talks between tracks. */
+    val djCommentary: DjCommentaryLevel = DjCommentaryLevel.FULL,
+    /** The DJ's speaking style. */
+    val djPersona: DjPersona = DjPersona.HYPE,
+    /** Platform text-to-speech voice id; blank means the system default voice. */
+    val djVoiceId: String = "",
+    /** 0.5 (slow) to 2.0 (fast); 1.0 is the voice's normal pace. */
+    val djSpeechRate: Float = 1.0f,
+    /** Lower the music while the DJ talks instead of talking over it at full volume. */
+    val djDuckMusic: Boolean = true,
+    /**
+     * Optional OpenAI-compatible chat completions endpoint (for example a local Ollama or LM Studio
+     * server) that writes the DJ's lines and reads requests. Blank keeps everything on-device.
+     */
+    val djLlmEndpoint: String = "",
+    val djLlmApiKey: String = "",
+    val djLlmModel: String = "",
 
     // Downloads
     val overloadedDownloadFolder: String? = null, // When null, uses downloadFolderLocation

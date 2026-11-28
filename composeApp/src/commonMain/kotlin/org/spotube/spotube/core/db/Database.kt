@@ -88,6 +88,13 @@ class Database(val paths: Paths) {
         )
     }
 
+    /** The DJ's on-device listening history (plays and skips per track). Capped by the DJ itself. */
+    val djHistoryDataStore: DataStore<Preferences> by lazy {
+        PreferenceDataStoreFactory.createWithPath(
+            produceFile = { dropIfOversized("${paths.getApplicationDataDirPath()}/spotube_dj_history.preferences_pb".toPath()) }
+        )
+    }
+
     val windowStateDataStore: DataStore<Preferences> by lazy {
         PreferenceDataStoreFactory.createWithPath(
             produceFile = { "${paths.getApplicationDataDirPath()}/spotube_window.preferences_pb".toPath() }
@@ -130,4 +137,5 @@ object DatabaseKeys {
     val LOCAL_MEDIA_LAST_SCAN_AT_KEY = longPreferencesKey("local_media_last_scan_at")
     val LOCAL_PLAYLISTS_STATE_KEY = stringPreferencesKey("local_playlists_state")
     val WINDOW_STATE_KEY = stringPreferencesKey("window_state")
+    val DJ_HISTORY_KEY = stringPreferencesKey("dj_history")
 }

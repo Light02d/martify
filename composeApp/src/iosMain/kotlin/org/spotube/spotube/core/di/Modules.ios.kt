@@ -34,4 +34,5 @@ actual val platformModules = module {
     single<AudioPlayerInterface> { AudioPlayer(Unit) }
     single<LocalMediaDiscoveryService> { IosLocalMediaDiscoveryService() }
     single<ShareService> { IosShareService() }
+    single<org.spotube.spotube.core.dj.DjSpeechEngine> { org.spotube.spotube.core.dj.IosDjSpeechEngine() }
 }

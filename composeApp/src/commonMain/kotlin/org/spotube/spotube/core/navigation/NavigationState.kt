@@ -74,6 +74,7 @@ val serializersConfig = SavedStateConfiguration {
             subclass(Routes.SavedTracks::class, Routes.SavedTracks.serializer())
             subclass(Routes.RemoteControl::class, Routes.RemoteControl.serializer())
             subclass(Routes.JamSettings::class, Routes.JamSettings.serializer())
+            subclass(Routes.Dj::class, Routes.Dj.serializer())
             subclass(Routes.ThemeSettings::class, Routes.ThemeSettings.serializer())
         }
     }
