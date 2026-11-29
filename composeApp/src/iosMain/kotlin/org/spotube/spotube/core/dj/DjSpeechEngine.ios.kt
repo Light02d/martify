@@ -23,6 +23,8 @@ import kotlinx.cinterop.ObjCSignatureOverride
 import kotlinx.coroutines.CompletableDeferred
 import platform.AVFAudio.AVSpeechBoundary
 import platform.AVFAudio.AVSpeechSynthesisVoice
+import platform.AVFAudio.AVSpeechSynthesisVoiceQualityEnhanced
+import platform.AVFAudio.AVSpeechSynthesisVoiceQualityPremium
 import platform.AVFAudio.AVSpeechSynthesizer
 import platform.AVFAudio.AVSpeechSynthesizerDelegateProtocol
 import platform.AVFAudio.AVSpeechUtterance
@@ -80,9 +82,9 @@ class IosDjSpeechEngine : DjSpeechEngine {
             ?: candidates.filter { it.language.substringBefore('-') == base }.maxByOrNull { it.djQuality() }
     }
 
-    private fun AVSpeechSynthesisVoice.djQuality(): DjVoiceQuality = when (quality.value) {
-        3L -> DjVoiceQuality.PREMIUM
-        2L -> DjVoiceQuality.ENHANCED
+    private fun AVSpeechSynthesisVoice.djQuality(): DjVoiceQuality = when (quality) {
+        AVSpeechSynthesisVoiceQualityPremium -> DjVoiceQuality.PREMIUM
+        AVSpeechSynthesisVoiceQualityEnhanced -> DjVoiceQuality.ENHANCED
         else -> DjVoiceQuality.STANDARD
     }
 
