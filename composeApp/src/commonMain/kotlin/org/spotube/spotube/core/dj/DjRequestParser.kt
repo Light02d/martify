@@ -41,7 +41,9 @@ data class DjRequest(
     val yearTo: Int? = null,
     val familiarity: DjFamiliarity = DjFamiliarity.ANY,
     /** "Surprise me", "switch it up", "reset": drop the current direction entirely. */
-    val reset: Boolean = false
+    val reset: Boolean = false,
+    /** "More like this": seed the set from the track that's playing now. */
+    val moreLikeCurrent: Boolean = false,
 ) {
     /** A short label for the set this request produces, for the UI and the DJ's intro. */
     val label: String
@@ -103,10 +105,15 @@ object DjRequestParser {
         RegexOption.IGNORE_CASE
     )
 
+    private val moreLikeThisPhrases = listOf(
+        "more like this", "more of this", "similar to this", "like this song", "like this one", "more like that", "keep this vibe", "same vibe",
+    )
+
     fun parse(text: String, currentYear: Int): DjRequest {
         val raw = text.trim()
         val lower = raw.lowercase()
         if (lower.isBlank()) return DjRequest(raw = raw, reset = true)
+        if (moreLikeThisPhrases.any { lower.contains(it) }) return DjRequest(raw = raw, moreLikeCurrent = true)
 
         val mood = moods.entries.firstOrNull { (_, words) -> words.any { lower.containsWord(it) } }?.key
         val genre = genres.firstOrNull { lower.containsWord(it) }?.let(::canonicalGenre)

@@ -19,6 +19,7 @@ package org.spotube.spotube.modules.shell
 
 
 import org.spotube.spotube.core.ui.theming.AppIcon
+import org.spotube.spotube.modules.dj.DjMiniPlayerButton
 import org.spotube.millennium.composables.MillenniumIconButton
 import org.spotube.millennium.composables.MillenniumIconButtonStyle
 import org.spotube.millennium.composables.MillenniumProgress
@@ -116,6 +117,7 @@ fun AppFloatingPlayer(
         albumArtModifier = albumArtModifier,
         onPlayPause = ::onPlayPause,
         heartButton = {
+            DjMiniPlayerButton()
             PlayerHeartButton(
                 audioPlayerQueue = audioPlayerQueue,
                 savedTracksViewModel = savedTracksViewModel

@@ -1392,4 +1392,189 @@
     <string name="dj_kind_library">From your library</string>
     <string name="dj_kind_request">Your request</string>
     <string name="dj_kind_warmup">Warm-up</string>
+    <string name="dj_kind_new_releases">New releases</string>
+    <string name="dj_kind_because">Because you like</string>
+    <string name="dj_kind_genre">Genre deep dive</string>
+    <string name="dj_kind_decade">Decade rewind</string>
+    <string name="dj_kind_time">Right now</string>
+    <string name="dj_title_warmup">Warming up</string>
+    <string name="dj_title_heavy">Heavy rotation</string>
+    <string name="dj_title_throwback">Throwbacks</string>
+    <string name="dj_title_fresh">Fresh finds</string>
+    <string name="dj_title_spotlight">Spotlight: %1$s</string>
+    <string name="dj_title_library">From your library</string>
+    <string name="dj_title_new_releases">New from artists you love</string>
+    <string name="dj_title_because">Because you like %1$s</string>
+    <string name="dj_title_genre">Deep dive: %1$s</string>
+    <string name="dj_title_decade">Your %1$s</string>
+    <string name="dj_title_morning">Easy morning</string>
+    <string name="dj_title_afternoon">Afternoon lift</string>
+    <string name="dj_title_evening">Evening wind-down</string>
+    <string name="dj_title_late_night">Late night</string>
+    <string name="dj_title_night_out">Night out</string>
+    <string name="dj_title_top_hits">Popular right now</string>
+    <string name="dj_title_more_like">More like %1$s</string>
+    <string name="dj_voice_prompt">Ask the DJ for anything</string>
+    <string name="dj_error_no_plugin">Pick a metadata plugin first. The DJ needs one to find music.</string>
+    <string name="dj_error_nothing">The DJ couldn’t find anything to play. Listen to a few songs or save some tracks, then try again.</string>
+    <string name="dj_notice_no_switch">Couldn’t find a different vibe right now.</string>
+    <string name="dj_notice_request_miss">Nothing matched “%1$s”. Try another vibe, artist or decade.</string>
+    <string name="dj_player_label">DJ</string>
+    <string name="dj_home_card_body">Your personal radio host. Music picked from your taste, with commentary between songs.</string>
+    <string name="dj_home_card_start">Start the DJ</string>
+    <string name="dj_home_card_live">Live now: %1$s</string>
+    <string name="dj_home_card_open">Open DJ</string>
+    <string name="dj_greeting_morning">Good morning</string>
+    <string name="dj_greeting_afternoon">Good afternoon</string>
+    <string name="dj_greeting_evening">Good evening</string>
+    <string name="dj_greeting_night">Hey, night owl</string>
+    <string name="dj_line_track">%1$s %2$s by %3$s.</string>
+    <string name="dj_fact_play_count">You’ve played this %1$d times.</string>
+    <string name="dj_fact_months_ago">You haven’t played this in about %1$d months.</string>
+    <string name="dj_fact_release_year">This one’s from %1$d.</string>
+    <string name="dj_fact_new_release">It came out just %1$d days ago.</string>
+    <string name="dj_fact_new_to_you">This one’s new to you.</string>
+    <string name="dj_fact_popular">Everyone’s playing this one right now.</string>
+    <string-array name="dj_lines_hello_hype">
+        <item>{greeting}! Your DJ is in the booth.</item>
+        <item>{greeting}, let’s get this going!</item>
+        <item>{greeting}! Turn it up, we’re live.</item>
+    </string-array>
+    <string-array name="dj_lines_hello_chill">
+        <item>{greeting}. Settle in, I’ve got you.</item>
+        <item>Hey there. {greeting}.</item>
+        <item>{greeting}. Let’s ease into it.</item>
+    </string-array>
+    <string-array name="dj_lines_hello_story">
+        <item>{greeting}, and welcome back to your own little radio station.</item>
+        <item>{greeting}. Pull up a chair.</item>
+        <item>{greeting}. I’ve been saving a few songs for you.</item>
+    </string-array>
+    <string-array name="dj_lines_insight">
+        <item>You’ve had {artist} on heavy rotation this week.</item>
+        <item>Lots of {artist} lately. I see you.</item>
+        <item>{artist} has been your go-to this week.</item>
+    </string-array>
+    <string-array name="dj_lines_lead_first_hype">
+        <item>Kicking it off with</item>
+        <item>First up,</item>
+        <item>Let’s go with</item>
+    </string-array>
+    <string-array name="dj_lines_lead_first_chill">
+        <item>Starting with</item>
+        <item>First,</item>
+        <item>Here’s</item>
+    </string-array>
+    <string-array name="dj_lines_lead_first_story">
+        <item>We begin with</item>
+        <item>First, there’s</item>
+        <item>Opening the chapter,</item>
+    </string-array>
+    <string-array name="dj_lines_lead_next_hype">
+        <item>Next up,</item>
+        <item>Keep it going with</item>
+        <item>Coming in hot,</item>
+    </string-array>
+    <string-array name="dj_lines_lead_next_chill">
+        <item>Next,</item>
+        <item>Here’s</item>
+        <item>Drifting into</item>
+    </string-array>
+    <string-array name="dj_lines_lead_next_story">
+        <item>Next on the journey,</item>
+        <item>Here’s</item>
+        <item>Turning the page to</item>
+    </string-array>
+    <string-array name="dj_pitch_warmup">
+        <item>Starting with a mix of songs you love and a few you’re about to.</item>
+        <item>We’ll warm up with some favourites and a couple of new ones.</item>
+    </string-array>
+    <string-array name="dj_pitch_heavy">
+        <item>Now, the songs you just can’t stop playing.</item>
+        <item>Heavy rotation time: your certified favourites.</item>
+    </string-array>
+    <string-array name="dj_pitch_throwback">
+        <item>Throwback time. These were on repeat a while back.</item>
+        <item>Let’s rewind to some old favourites you haven’t touched in ages.</item>
+    </string-array>
+    <string-array name="dj_pitch_fresh">
+        <item>Fresh finds incoming, picked from your taste.</item>
+        <item>Time to discover something. These are all new to you.</item>
+    </string-array>
+    <string-array name="dj_pitch_spotlight">
+        <item>Spotlight on {subject}, one of your most played.</item>
+        <item>You’ve been playing a lot of {subject}, so let’s go deep.</item>
+    </string-array>
+    <string-array name="dj_pitch_library">
+        <item>Pulling some gems straight from your library.</item>
+        <item>You saved these for a reason. Let’s remember why.</item>
+    </string-array>
+    <string-array name="dj_pitch_request">
+        <item>By request: {subject}.</item>
+        <item>You asked, I listened. Here’s {subject}.</item>
+    </string-array>
+    <string-array name="dj_pitch_new_releases">
+        <item>Some brand new music from artists you love.</item>
+        <item>Fresh off the press from your favourites.</item>
+    </string-array>
+    <string-array name="dj_pitch_because">
+        <item>Since you love {subject}, here are some artists in the same orbit.</item>
+        <item>If {subject} is your thing, you’ll want to hear these.</item>
+    </string-array>
+    <string-array name="dj_pitch_genre">
+        <item>Let’s go deep on {subject}.</item>
+        <item>A little {subject} deep dive, coming up.</item>
+    </string-array>
+    <string-array name="dj_pitch_decade">
+        <item>Taking it back to the {subject}.</item>
+        <item>Your {subject}, revisited.</item>
+    </string-array>
+    <string-array name="dj_pitch_time">
+        <item>Here’s something for right now: {subject}.</item>
+        <item>Setting the mood for this time of day: {subject}.</item>
+    </string-array>
+    <string-array name="dj_lines_tease">
+        <item>After this one, I’ve got {next} lined up.</item>
+        <item>Stick around, {next} is coming next.</item>
+        <item>Coming up after this: {next}.</item>
+    </string-array>
+    <string-array name="dj_lines_skip_hype">
+        <item>Not feeling it? Say less, switching it up.</item>
+        <item>Okay, wrong vibe. Let’s fix that.</item>
+    </string-array>
+    <string-array name="dj_lines_skip_chill">
+        <item>Not quite right? Let’s try something else.</item>
+        <item>No worries, changing direction.</item>
+    </string-array>
+    <string-array name="dj_lines_skip_story">
+        <item>Not this chapter, then. Let’s turn the page.</item>
+        <item>Fair enough. Let’s try a different road.</item>
+    </string-array>
+    <string-array name="dj_lines_request_hype">
+        <item>Heard you loud and clear. {set}, coming right up!</item>
+        <item>Say less. Switching to {set}.</item>
+    </string-array>
+    <string-array name="dj_lines_request_chill">
+        <item>Got it. Easing into {set}.</item>
+        <item>Sure thing. Here’s some {set}.</item>
+    </string-array>
+    <string-array name="dj_lines_request_story">
+        <item>You asked for {set}, so let’s take a little detour.</item>
+        <item>A request! {set}, just for you.</item>
+    </string-array>
+    <string-array name="dj_lines_request_miss">
+        <item>I couldn’t find anything for “{request}”, so I’m keeping the vibe going.</item>
+        <item>Nothing turned up for that one. I’ll keep things rolling.</item>
+    </string-array>
+    <string-array name="dj_lines_goodbye_hype">
+        <item>That’s a wrap from me. Catch you next time!</item>
+        <item>DJ out. Stay loud!</item>
+    </string-array>
+    <string-array name="dj_lines_goodbye_chill">
+        <item>I’ll step away now. Take care.</item>
+        <item>That’s me signing off.</item>
+    </string-array>
+    <string-array name="dj_lines_goodbye_story">
+        <item>And that’s where we’ll end today’s story. Until next time.</item>
+    </string-array>
 </resources>

@@ -19,7 +19,6 @@ package org.spotube.spotube.modules.welcome
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import org.spotube.spotube.modules.support.donationOptions
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -39,8 +38,7 @@ class WelcomeViewModel(
                 currentPageIndex = index,
                 pageCount = pageCount,
                 isLastPage = index == pageCount - 1,
-                primaryLabel = welcomePrimaryLabels[index.coerceIn(0, pageCount - 1)],
-                donations = donationOptions)
+                primaryLabel = welcomePrimaryLabels[index.coerceIn(0, pageCount - 1)])
         }
             .stateIn(
                 scope = viewModelScope,
@@ -49,8 +47,7 @@ class WelcomeViewModel(
                     currentPageIndex = 0,
                     pageCount = welcomePrimaryLabels.size,
                     isLastPage = welcomePrimaryLabels.size == 1,
-                    primaryLabel = welcomePrimaryLabels.first(),
-                    donations = donationOptions))
+                    primaryLabel = welcomePrimaryLabels.first()))
 
     fun goToPage(index: Int) {
         currentPageIndex.update { index.coerceIn(0, welcomePrimaryLabels.lastIndex) }
@@ -62,12 +59,6 @@ class WelcomeViewModel(
         } else {
             goToPage(currentPageIndex.value + 1)
         }
-    }
-
-    fun openDonation(url: String) {
-        // Only destinations owned by our static funding list can be opened here.
-        if (donationOptions.none { it.url == url }) return
-        runCatching { org.spotube.spotube.openUrlInBrowser(url) }
     }
 
     fun completeOnboarding() {

@@ -55,6 +55,7 @@ import org.spotube.spotube.modules.devices.RemoteControlViewModel
 import org.spotube.spotube.modules.shell.ConnectStatusViewModel
 import org.spotube.spotube.modules.jam.JamViewModel
 import org.spotube.spotube.modules.dj.DjViewModel
+import org.spotube.spotube.modules.dj.DjQuickControlsViewModel
 import org.spotube.spotube.modules.downloads.DownloadManager
 import org.spotube.spotube.modules.downloads.DownloadsViewModel
 import org.spotube.spotube.modules.home.HomeScreenRepository
@@ -361,6 +362,7 @@ val sharedModules = module {
             speechEngine = get())
     }
     viewModelOf(::DjViewModel)
+    viewModelOf(::DjQuickControlsViewModel)
 
     factory { (tag: String?) ->
         if (tag != null) {

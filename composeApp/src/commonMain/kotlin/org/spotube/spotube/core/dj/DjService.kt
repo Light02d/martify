@@ -43,20 +43,30 @@ import org.spotube.spotube.core.audioplayer.AudioPlayerQueue
 import org.spotube.spotube.core.audioplayer.PlayerState
 import org.spotube.spotube.core.audioplayer.QueueEntry
 import org.spotube.spotube.core.di.injectLogger
+import org.spotube.spotube.core.i18n.getString
 import org.spotube.spotube.modules.plugin.PluginProvider
 import org.spotube.spotube.modules.settings.DjCommentaryLevel
 import org.spotube.spotube.modules.settings.UserSettings
 import org.spotube.spotube.modules.settings.UserSettingsSource
+import spotube.composeapp.generated.resources.Res
+import spotube.composeapp.generated.resources.dj_error_no_plugin
+import spotube.composeapp.generated.resources.dj_error_nothing
+import spotube.composeapp.generated.resources.dj_notice_no_switch
+import spotube.composeapp.generated.resources.dj_notice_request_miss
 import kotlin.random.Random
 import kotlin.time.Clock
 
 /**
  * The DJ session: a personal, never-ending radio show built from the listener's own taste.
  *
- * - Plays in sets (favourites, throwbacks, fresh finds, artist spotlights, library picks),
- *   each with a spoken intro, and queues the next set before the current one runs out.
- * - "Switch it up" jumps straight to a different kind of set.
- * - Typed or spoken requests ("chill 90s r&b", "more like <artist>", "surprise me") steer it.
+ * - Plays in sets (favourites, throwbacks, fresh finds, new releases, related artists, genre and
+ *   decade dives, time-of-day moods...), each with a spoken intro, and queues the next set before
+ *   the current one runs out, writing its intro ahead of time.
+ * - Teases the next set over the last song of the current one.
+ * - Notices quick skips: two in a row and it switches sets; an artist skipped twice is left out
+ *   for the rest of the session.
+ * - "Switch it up" jumps straight to a different kind of set; typed or spoken requests steer it,
+ *   including "more like this" for the song that's playing.
  * - Talks over the start of tracks with the music lowered, at the chosen commentary level.
  * - Steps aside as soon as the listener plays something else, leaving their music alone.
  *
@@ -83,14 +93,24 @@ class DjService(
     /** Lock around every change to the session's sets, so a request can't race "switch it up". */
     private val sessionLock = Mutex()
     private var sets: List<DjSet> = emptyList()
-    private var announcedSetIds = mutableSetOf<Long>()
+    private val announcedSetIds = mutableSetOf<Long>()
+
+    /** Set intros written ahead of time (while the previous song plays), by set id. */
+    private val preparedIntros = mutableMapOf<Long, String>()
     private var tracksSinceLastTalk = 0
     private var watchJob: Job? = null
+    private var positionJob: Job? = null
     private var speechJob: Job? = null
     private var preparingNext = false
 
     /** Set once a DJ track is current after a load; until then, the old queue's track may still show. */
     @kotlin.concurrent.Volatile private var sawDjTrack = false
+
+    // Skip detection: how far the current track got, and the recent run of quick skips.
+    @kotlin.concurrent.Volatile private var maxPositionMs = 0L
+    private var previousTrack: MetadataTrack? = null
+    private var quickSkipStreak = 0
+    private val artistSkipStrikes = mutableMapOf<String, Int>()
 
     private val settings: UserSettings get() = settingsSource.userSettings.value
     val isLive: Boolean get() = _state.value is DjSessionState.Live
@@ -98,37 +118,35 @@ class DjService(
     fun start() {
         if (_state.value is DjSessionState.Starting) return
         scope.launch {
-            sessionLock.withLock {
+            val first = sessionLock.withLock {
                 if (pluginProvider.selectedMetadataPlugin.value == null) {
-                    _state.value = DjSessionState.Failed("Pick a metadata plugin first. The DJ needs one to find music.")
+                    _state.value = DjSessionState.Failed(getString(Res.string.dj_error_no_plugin))
                     return@launch
                 }
-                _state.value = DjSessionState.Starting("Getting your lineup ready…")
+                _state.value = DjSessionState.Starting()
                 stopSpeech()
-                lineupBuilder.resetSession()
-                announcedSetIds.clear()
-                tracksSinceLastTalk = 0
+                resetSessionState()
 
-                val first = runCatching { lineupBuilder.warmUp() ?: lineupBuilder.next(previous = null) }
-                    .onFailure { logger.e(it) { "DJ couldn't build a first set" } }
+                val opening = runCatching { lineupBuilder.warmUp() ?: lineupBuilder.next(previous = null) }
+                    .onFailure { if (it is CancellationException) throw it else logger.e(it) { "DJ couldn't build a first set" } }
                     .getOrNull()
-                if (first == null) {
-                    _state.value = DjSessionState.Failed(
-                        "The DJ couldn't find anything to play. Listen to a few songs or save some tracks, then try again."
-                    )
+                if (opening == null) {
+                    _state.value = DjSessionState.Failed(getString(Res.string.dj_error_nothing))
                     return@launch
                 }
-                sets = listOf(first)
-                announcedSetIds += first.id
+                sets = listOf(opening)
+                announcedSetIds += opening.id
                 audioPlayerQueue.setEndlessPlaybackSuppressed(true)
                 sawDjTrack = false
-                audioPlayerQueue.load(first.toEntries(), autoPlay = false, startPosition = 0, collectionEntry = null)
-                _state.value = DjSessionState.Live(currentSet = first)
-                watchQueue()
+                audioPlayerQueue.load(opening.toEntries(), autoPlay = false, startPosition = 0, collectionEntry = null)
+                _state.value = DjSessionState.Live(currentSet = opening)
+                watchPlayback()
+                opening
             }
             // Say hello before the music starts, like a host opening the show.
             if (settings.djCommentary != DjCommentaryLevel.OFF) {
-                sets.firstOrNull()?.let { say(DjMoment.Hello(it, listenerName = null), duck = false) }
+                val topArtist = runCatching { lineupBuilder.topArtistThisWeek() }.getOrNull()
+                say(DjMoment.Hello(first, topArtist), duck = false)
             }
             audioPlayer.play()
         }
@@ -138,12 +156,7 @@ class DjService(
     fun stop() {
         if (_state.value is DjSessionState.Idle) return
         val wasLive = isLive
-        watchJob?.cancel()
-        watchJob = null
-        audioPlayerQueue.setEndlessPlaybackSuppressed(false)
-        sets = emptyList()
-        _state.value = DjSessionState.Idle
-        stopSpeech()
+        endSession()
         if (wasLive && settings.djCommentary != DjCommentaryLevel.OFF) {
             speechJob = scope.launch { speakLine(commentary.lineFor(DjMoment.Goodbye, settings), duck = true, addToTranscript = false) }
         }
@@ -153,17 +166,21 @@ class DjService(
         if (_state.value is DjSessionState.Failed) _state.value = DjSessionState.Idle
     }
 
-    /** Jumps to a new set of a different kind, right now. */
+    fun clearNotice() {
+        _state.update { s -> (s as? DjSessionState.Live)?.copy(notice = null) ?: s }
+    }
+
+    /** Jumps to a new set of a different kind, right now. Starts the DJ if it's off. */
     fun switchItUp() {
         val live = _state.value as? DjSessionState.Live ?: return start()
         scope.launch {
             setBusy(true)
             val set = runCatching { lineupBuilder.next(previous = live.currentSet.kind, avoid = live.currentSet.kind) }.getOrNull()
             if (set == null) {
-                setBusy(false, notice = "Couldn't find a different vibe right now.")
+                setBusy(false, notice = getString(Res.string.dj_notice_no_switch))
                 return@launch
             }
-            playNow(set, DjMoment.SetIntro(set, set.tracks.first(), stats(set.tracks.first())))
+            playNow(set) { first -> DjMoment.SetIntro(set, first, stats(first)) }
         }
     }
 
@@ -172,9 +189,10 @@ class DjService(
         val trimmed = text.trim()
         if (trimmed.isBlank()) return switchItUp()
         scope.launch {
+            // Read before starting: a fresh session replaces the queue, and "more like this" means the song playing now.
+            val playingNow = currentTrack()
             if (!isLive) {
                 start()
-                // Wait for the session to come up before steering it.
                 withTimeoutOrNull(30_000) {
                     state.first { it is DjSessionState.Live || it is DjSessionState.Failed }
                 }
@@ -183,26 +201,27 @@ class DjService(
             setBusy(true)
             val year = Clock.System.now().toLocalDateTime(TimeZone.currentSystemDefault()).year
             val parsed = DjRequestParser.parse(trimmed, year)
-            val request = if (llmClient.isConfigured(settings)) {
+            // "More like this" is unambiguous; only free-form requests go to the optional LLM.
+            val request = if (!parsed.moreLikeCurrent && llmClient.isConfigured(settings)) {
                 llmClient.interpretRequest(settings, trimmed, year) ?: parsed
             } else parsed
             logger.i { "DJ request \"$trimmed\" -> ${request.label}" }
 
-            val set = runCatching { lineupBuilder.forRequest(request) }
-                .onFailure { logger.e(it) { "DJ request failed" } }
+            val set = runCatching { lineupBuilder.forRequest(request, playingNow) }
+                .onFailure { if (it is CancellationException) throw it else logger.e(it) { "DJ request failed" } }
                 .getOrNull()
             if (set == null) {
-                setBusy(false, notice = "Nothing matched \"$trimmed\". Try another vibe, artist or decade.")
+                setBusy(false, notice = getString(Res.string.dj_notice_request_miss, trimmed))
                 if (settings.djCommentary != DjCommentaryLevel.OFF) say(DjMoment.RequestMiss(request), duck = true)
                 return@launch
             }
-            playNow(set, DjMoment.RequestAck(set))
+            playNow(set) { first -> DjMoment.RequestAck(set, first, stats(first)) }
         }
     }
 
-    private suspend fun playNow(set: DjSet, moment: DjMoment) {
+    private suspend fun playNow(set: DjSet, moment: (MetadataTrack) -> DjMoment) {
         sessionLock.withLock {
-            sets = sets + set
+            sets = (sets + set).takeLast(MAX_REMEMBERED_SETS)
             announcedSetIds += set.id
             tracksSinceLastTalk = 0
             sawDjTrack = false
@@ -211,12 +230,19 @@ class DjService(
                 (s as? DjSessionState.Live)?.copy(currentSet = set, upcomingSet = null, busy = false, notice = null) ?: s
             }
         }
-        if (settings.djCommentary != DjCommentaryLevel.OFF) say(moment, duck = true)
+        if (settings.djCommentary != DjCommentaryLevel.OFF) say(moment(set.tracks.first()), duck = true)
     }
 
-    /** Follows playback: announces sets, drops in between tracks and keeps the queue topped up. */
-    private fun watchQueue() {
+    /** Follows playback: reacts to skips, announces sets, drops in between tracks and keeps the queue topped up. */
+    private fun watchPlayback() {
         watchJob?.cancel()
+        positionJob?.cancel()
+        positionJob = scope.launch {
+            audioPlayer.positionFlow.collect { position ->
+                val ms = position.inWholeMilliseconds
+                if (ms > maxPositionMs) maxPositionMs = ms
+            }
+        }
         watchJob = scope.launch {
             var lastTrackId: String? = null
             audioPlayerQueue.currentQueueEntryFlow.collect { entry ->
@@ -226,30 +252,53 @@ class DjService(
                     if (!sawDjTrack) return@collect
                     // The listener chose something else: the DJ bows out quietly.
                     logger.i { "DJ: playback left the DJ's lineup, ending session" }
-                    endQuietly()
+                    endSession()
                     return@collect
                 }
+                val firstAfterLoad = !sawDjTrack
                 sawDjTrack = true
                 if (track.id == lastTrackId) return@collect
                 lastTrackId = track.id
-                onTrackStarted(track)
+                onTrackStarted(track, firstAfterLoad)
             }
         }
     }
 
-    private suspend fun onTrackStarted(track: MetadataTrack) {
+    private suspend fun onTrackStarted(track: MetadataTrack, firstAfterLoad: Boolean) {
+        val listenedMs = maxPositionMs
+        maxPositionMs = 0L
+        val skipped = previousTrack
+        previousTrack = track
+
+        // A quick skip only counts when the listener moved on themselves, not when the DJ reloaded.
+        if (!firstAfterLoad && skipped != null && listenedMs in 1 until QUICK_SKIP_MS && skipped.durationMs > QUICK_SKIP_MS * 2) {
+            if (onQuickSkip(skipped)) return
+        } else if (!firstAfterLoad) {
+            quickSkipStreak = 0
+        }
+
         val set = sets.lastOrNull { s -> s.tracks.any { it.id == track.id } } ?: return
         _state.update { s -> (s as? DjSessionState.Live)?.copy(currentSet = set, upcomingSet = s.upcomingSet?.takeIf { it.id != set.id }) ?: s }
 
         val isSetStart = set.tracks.first().id == track.id
+        val isSetEnd = set.tracks.last().id == track.id
+        val upcoming = (_state.value as? DjSessionState.Live)?.upcomingSet
         val level = settings.djCommentary
         when {
             isSetStart && set.id !in announcedSetIds -> {
                 announcedSetIds += set.id
                 tracksSinceLastTalk = 0
-                if (level != DjCommentaryLevel.OFF) say(DjMoment.SetIntro(set, track, stats(track)), duck = true)
+                if (level != DjCommentaryLevel.OFF) {
+                    val prepared = preparedIntros.remove(set.id)
+                    if (prepared != null) sayLine(prepared, duck = true) else say(DjMoment.SetIntro(set, track, stats(track)), duck = true)
+                }
             }
-            // Full commentary drops in now and then, never on consecutive tracks.
+            // Full commentary teases what's next over a set's last song...
+            level == DjCommentaryLevel.FULL && isSetEnd && !isSetStart && upcoming != null && Random.nextFloat() < 0.7f -> {
+                tracksSinceLastTalk = 0
+                say(DjMoment.Tease(upcoming), duck = true)
+            }
+            // ...and drops in now and then, never on consecutive tracks.
             level == DjCommentaryLevel.FULL && !isSetStart && tracksSinceLastTalk >= 2 && Random.nextFloat() < 0.4f -> {
                 tracksSinceLastTalk = 0
                 say(DjMoment.Segue(set, track, stats(track)), duck = true)
@@ -257,6 +306,28 @@ class DjService(
             else -> tracksSinceLastTalk++
         }
         topUpQueue()
+    }
+
+    /**
+     * Counts a quick skip of [skipped]. Two in a row switch the set; an artist skipped twice is left
+     * out for the rest of the session. Returns true when the DJ switched sets.
+     */
+    private suspend fun onQuickSkip(skipped: MetadataTrack): Boolean {
+        quickSkipStreak++
+        val struckOut = skipped.artists.map { it.id }.filter { id ->
+            val strikes = (artistSkipStrikes[id] ?: 0) + 1
+            artistSkipStrikes[id] = strikes
+            strikes >= 2
+        }
+        if (struckOut.isNotEmpty()) lineupBuilder.avoidArtists(struckOut)
+        if (quickSkipStreak < 2) return false
+
+        quickSkipStreak = 0
+        val currentKind = (_state.value as? DjSessionState.Live)?.currentSet?.kind
+        val set = runCatching { lineupBuilder.next(previous = currentKind, avoid = currentKind) }.getOrNull() ?: return false
+        logger.i { "DJ: two quick skips, switching to ${set.kind}" }
+        playNow(set) { first -> DjMoment.SkipReaction(set, first, stats(first)) }
+        return true
     }
 
     /** Queues the next set while two tracks are still left, so the music never stops. */
@@ -276,6 +347,12 @@ class DjService(
                 audioPlayerQueue.addAllToQueue(next.toEntries())
                 _state.update { s -> (s as? DjSessionState.Live)?.copy(upcomingSet = next) ?: s }
             }
+            // Write the intro now, while this song plays, so the DJ talks the moment the set starts.
+            if (settings.djCommentary != DjCommentaryLevel.OFF) {
+                val first = next.tracks.first()
+                runCatching { commentary.lineFor(DjMoment.SetIntro(next, first, stats(first)), settings) }
+                    .getOrNull()?.let { preparedIntros[next.id] = it }
+            }
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
@@ -285,17 +362,37 @@ class DjService(
         }
     }
 
-    private fun endQuietly() {
+    private fun resetSessionState() {
+        lineupBuilder.resetSession()
+        announcedSetIds.clear()
+        preparedIntros.clear()
+        artistSkipStrikes.clear()
+        tracksSinceLastTalk = 0
+        quickSkipStreak = 0
+        previousTrack = null
+        maxPositionMs = 0L
+    }
+
+    private fun endSession() {
         watchJob?.cancel()
         watchJob = null
+        positionJob?.cancel()
+        positionJob = null
         stopSpeech()
         audioPlayerQueue.setEndlessPlaybackSuppressed(false)
         sets = emptyList()
+        preparedIntros.clear()
         _state.value = DjSessionState.Idle
     }
 
     private suspend fun say(moment: DjMoment, duck: Boolean) {
-        val line = runCatching { commentary.lineFor(moment, settings) }.getOrNull() ?: return
+        val line = runCatching { commentary.lineFor(moment, settings) }
+            .onFailure { if (it is CancellationException) throw it else logger.w(it) { "DJ couldn't write a line" } }
+            .getOrNull() ?: return
+        sayLine(line, duck)
+    }
+
+    private suspend fun sayLine(line: String, duck: Boolean) {
         stopSpeech()
         val job = scope.launch { speakLine(line, duck, addToTranscript = true) }
         speechJob = job
@@ -343,9 +440,8 @@ class DjService(
         _state.update { s -> (s as? DjSessionState.Live)?.copy(busy = busy, notice = notice) ?: s }
     }
 
-    fun clearNotice() {
-        _state.update { s -> (s as? DjSessionState.Live)?.copy(notice = null) ?: s }
-    }
+    private fun currentTrack(): MetadataTrack? =
+        (audioPlayerQueue.currentQueueEntryFlow.value as? QueueEntry.StreamingTrack)?.track
 
     private fun stats(track: MetadataTrack): DjTrackStats? =
         historyRepository.history.value.tracks.firstOrNull { it.track.id == track.id }
@@ -358,5 +454,8 @@ class DjService(
         private const val DUCKED_VOLUME = 0.3f
         private const val MAX_LINES = 30
         private const val MAX_REMEMBERED_SETS = 8
+
+        /** Leaving a track before this counts as a skip ("not for me"), as long as the track is longer. */
+        private const val QUICK_SKIP_MS = 25_000L
     }
 }

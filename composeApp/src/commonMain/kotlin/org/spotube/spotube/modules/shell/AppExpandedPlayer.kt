@@ -124,6 +124,7 @@ import org.spotube.spotube.resources.iconsax.SwapHorizontal2
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import org.koin.compose.koinInject
+import org.spotube.spotube.modules.dj.DjPlayerStrip
 import org.koin.compose.viewmodel.koinViewModel
 import org.koin.core.parameter.parametersOf
 import kotlin.time.Duration.Companion.milliseconds
@@ -485,6 +486,12 @@ fun AppExpandedPlayer(
                     )
                 }
             }
+
+            DjPlayerStrip(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(info.rowPadding)
+            )
 
             Row(
                 modifier = Modifier

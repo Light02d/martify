@@ -524,6 +524,11 @@ private fun setKindLabel(kind: DjSetKind): String = stringResource(
         DjSetKind.FROM_YOUR_LIBRARY -> Res.string.dj_kind_library
         DjSetKind.REQUEST -> Res.string.dj_kind_request
         DjSetKind.WARM_UP -> Res.string.dj_kind_warmup
+        DjSetKind.NEW_RELEASES -> Res.string.dj_kind_new_releases
+        DjSetKind.BECAUSE_YOU_LIKE -> Res.string.dj_kind_because
+        DjSetKind.GENRE_DIVE -> Res.string.dj_kind_genre
+        DjSetKind.DECADE_REWIND -> Res.string.dj_kind_decade
+        DjSetKind.TIME_OF_DAY -> Res.string.dj_kind_time
     }
 )
 

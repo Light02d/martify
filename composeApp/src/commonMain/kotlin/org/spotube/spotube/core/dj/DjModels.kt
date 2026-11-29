@@ -21,6 +21,9 @@ import org.spotube.plugin_interfaces.plugin_apis.metadata.track.MetadataTrack
 
 /** The kinds of sets the DJ rotates through, each with its own reason to exist. */
 enum class DjSetKind {
+    /** The first set: a bit of everything to warm up. */
+    WARM_UP,
+
     /** Tracks the listener keeps finishing. */
     HEAVY_ROTATION,
 
@@ -36,21 +39,33 @@ enum class DjSetKind {
     /** Saved tracks from their library. */
     FROM_YOUR_LIBRARY,
 
+    /** Recent albums and singles (last ~two months) by artists they love. */
+    NEW_RELEASES,
+
+    /** Artists related to one they love, that they haven't played yet. */
+    BECAUSE_YOU_LIKE,
+
+    /** One genre from their history, explored past what they already know. */
+    GENRE_DIVE,
+
+    /** The decade their loved tracks come from most, revisited. */
+    DECADE_REWIND,
+
+    /** Music for the time of day (easy mornings, late nights, Friday nights out). */
+    TIME_OF_DAY,
+
     /** Built from a typed or spoken request. */
     REQUEST,
-
-    /** The first set: a bit of everything to warm up. */
-    WARM_UP,
 }
 
 data class DjSet(
     val id: Long,
     val kind: DjSetKind,
-    /** Short heading shown on the DJ screen, e.g. "Throwbacks" or "chill 90s r&b". */
+    /** Short heading shown on the DJ screen and in the player, e.g. "Throwbacks" or "chill 90s r&b". */
     val title: String,
     val tracks: List<MetadataTrack>,
-    /** The artist a spotlight set is about. */
-    val spotlightArtist: String? = null,
+    /** What the set is about, for commentary: an artist, genre, decade, request or time-of-day mood. */
+    val subject: String? = null,
     val request: DjRequest? = null,
 )
 

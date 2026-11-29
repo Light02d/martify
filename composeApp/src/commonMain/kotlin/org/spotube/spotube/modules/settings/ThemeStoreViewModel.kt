@@ -189,14 +189,12 @@ data class ThemeStoreUiState(
     val updateCheckFailed: Boolean = false,
 )
 
-private const val MILLENNIUM_ID = BuiltInThemes.MILLENNIUM_ID
-private const val MILLENNIUM_REPO = "https://github.com/team-spotube/millennium"
 private const val SPOTUBE_REPO = "https://github.com/team-spotube/spotube"
 
 
-/** The theme id to treat as selected: unknown, removed and older `builtin:blue/orange/lime` ids all mean Millennium. */
+/** The theme id to treat as selected: Modern is the only built-in look, so anything else not installed means Modern. */
 internal fun normalizeSelectedThemeId(selected: String?, installedIds: List<String>): String =
-    selected?.takeIf { it == MILLENNIUM_ID || it == BuiltInThemes.MODERN_ID || it in installedIds } ?: MILLENNIUM_ID
+    selected?.takeIf { it in installedIds } ?: BuiltInThemes.MODERN_ID
 
 /** The accent swatch of [palette] (its light-mode accent), as `#RRGGBB`. */
 internal fun MillenniumPalette.accentHex(): String {
@@ -223,10 +221,9 @@ class ThemeStoreViewModel(
         settings.userSettings, themes.installed, prepared, importError, pendingParameters,
     ) { userSettings, installed, candidate, error, pendingParams ->
         val overrides = pendingParams ?: userSettings.themeParameters
-        // Unknown ids and the older builtin:blue/orange/lime values all mean the Millennium look.
+        // Unknown ids and the old Millennium ids all mean Modern, the only built-in look.
         val selectedId = normalizeSelectedThemeId(userSettings.selectedThemeId, installed.map { it.id })
-        val cards = listOf(millenniumCard(selectedId, userSettings.palette)) +
-            modernCard(selectedId, overrides) +
+        val cards = listOf(modernCard(selectedId, overrides)) +
             installed.map { it.toCard(selectedId, overrides) }
         ThemeStoreUiState(
             themes = cards,
@@ -268,12 +265,6 @@ class ThemeStoreViewModel(
 
     /** Sets one parameter of [themeId], after checking [value] against the declared type, range and options. */
     fun setParameter(themeId: String, name: String, value: String) {
-        if (themeId == MILLENNIUM_ID) {
-            // The Millennium accent is the app-wide palette; it has no JSON document behind it.
-            val palette = MillenniumPalette.entries.firstOrNull { it.name.lowercase() == value && name == "accent" } ?: return
-            viewModelScope.launch { settings.updateSettings(settings.getCurrentSettings().copy(palette = palette)) }
-            return
-        }
         val decl = themeDocFor(themeId)?.parameters?.get(name) ?: return
         val clean = normalizeParameterValue(decl, value) ?: return
         viewModelScope.launch {
@@ -284,10 +275,6 @@ class ThemeStoreViewModel(
 
     /** Puts every parameter of [themeId] back to the theme's defaults. */
     fun resetParameters(themeId: String) {
-        if (themeId == MILLENNIUM_ID) {
-            viewModelScope.launch { settings.updateSettings(settings.getCurrentSettings().copy(palette = MillenniumPalette.Blue)) }
-            return
-        }
         viewModelScope.launch {
             val current = settings.getCurrentSettings()
             val remaining = (pendingParameters.value ?: current.themeParameters).filterKeys { !it.startsWith("$themeId.") }
@@ -302,7 +289,7 @@ class ThemeStoreViewModel(
     fun select(id: String) {
         viewModelScope.launch {
             val current = settings.getCurrentSettings()
-            if (id == MILLENNIUM_ID || BuiltInThemes.isBuiltIn(id) || themes.installed.value.any { it.id == id }) {
+            if (BuiltInThemes.isBuiltIn(id) || themes.installed.value.any { it.id == id }) {
                 settings.updateSettings(current.copy(selectedThemeId = id))
             }
         }
@@ -313,7 +300,7 @@ class ThemeStoreViewModel(
             val current = settings.getCurrentSettings()
             themes.remove(id)
             if (current.selectedThemeId == id) {
-                settings.updateSettings(current.copy(selectedThemeId = MILLENNIUM_ID))
+                settings.updateSettings(current.copy(selectedThemeId = BuiltInThemes.MODERN_ID))
             }
         }
     }
@@ -485,35 +472,6 @@ class ThemeStoreViewModel(
     fun dismissError() {
         importError.value = null
     }
-
-    private suspend fun millenniumCard(selectedId: String, palette: MillenniumPalette) = ThemeCardUi(
-        id = MILLENNIUM_ID, name = "", version = null, author = "Spotube Team", description = null, logo = null,
-        isMillennium = true, swatchColor = palette.accentHex(), selected = MILLENNIUM_ID == selectedId,
-        repository = MILLENNIUM_REPO, bugs = "$MILLENNIUM_REPO/issues", homepage = null, contact = null,
-        license = "AGPL-3.0", licenseText = null, fontFiles = 0, icons = 0, problems = emptyList(),
-        parameters = listOf(
-            ThemeParamUi(
-                name = "accent", label = getString(Res.string.settings_theme_accent_label), description = null,
-                type = ThemeVarType.Enum, value = palette.name.lowercase(), default = MillenniumPalette.Blue.name.lowercase(),
-                min = 0f, max = 100f, step = 1f,
-                options = MillenniumPalette.entries.map {
-                    ThemeParamOptionUi(
-                        value = it.name.lowercase(),
-                        label = getString(
-                            when (it) {
-                                MillenniumPalette.Blue -> Res.string.settings_palette_blue
-                                MillenniumPalette.Orange -> Res.string.settings_palette_orange
-                                MillenniumPalette.Lime -> Res.string.settings_palette_lime
-                            }
-                        ),
-                        color = it.accentHex(),
-                    )
-                },
-                presets = emptyList(),
-            ),
-        ),
-        hasCustomParameters = palette != MillenniumPalette.Blue,
-    )
 
     private fun modernCard(selectedId: String, overrides: Map<String, String>) = ThemeCardUi(
         id = BuiltInThemes.MODERN_ID, name = "", version = null, author = "Spotube Team", description = null, logo = null,

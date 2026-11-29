@@ -81,17 +81,15 @@ import org.spotube.spotube.core.ui.misc.SkeletonTree
 import org.spotube.spotube.core.navigation.NavigationCommands
 import org.spotube.spotube.core.navigation.Routes
 import org.spotube.spotube.modules.shell.ConnectStatusBanner
+import org.spotube.spotube.modules.dj.DjHomeCard
 import org.spotube.spotube.resources.iconsax.IconsaxSoundTwotone
 import org.spotube.spotube.getPlatform
 import org.spotube.spotube.modules.shell.LocalAppShellBottomInset
-import org.spotube.spotube.modules.support.LocalSupportPrompt
 import org.spotube.spotube.resources.iconsax.Iconsax
-import org.spotube.spotube.resources.iconsax.IconsaxHeart2
 import org.spotube.spotube.resources.iconsax.IconsaxMirroringScreen
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.koinInject
 import spotube.composeapp.generated.resources.Res
-import spotube.composeapp.generated.resources.support_button_label
 import spotube.composeapp.generated.resources.devices_title
 import spotube.composeapp.generated.resources.home_title_browse
 import spotube.composeapp.generated.resources.jam_screen_title
@@ -107,7 +105,6 @@ import spotube.composeapp.generated.resources.cookie_regular
 @Composable
 fun HomeScreen(viewModel: HomeScreenViewModel) {
     val navigationCommands = koinInject<NavigationCommands>()
-    val openSupport = LocalSupportPrompt.current
     val isSmallScreen = currentWindowWidthBreakpoint() isBelow WindowBreakpoints.Medium
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val listState = rememberLazyListState()
@@ -192,16 +189,6 @@ fun HomeScreen(viewModel: HomeScreenViewModel) {
                             contentDescription = stringResource(Res.string.jam_screen_title)
                         )
                     }
-                    val supportLabel = stringResource(Res.string.support_button_label)
-                    MillenniumIconButton(
-                        onClick = openSupport,
-                        style = MillenniumIconButtonStyle.Quiet
-                    ) {
-                        AppIcon(
-                            imageVector = Iconsax.IconsaxHeart2,
-                            contentDescription = supportLabel
-                        )
-                    }
                 }
             })
         if (isSmallScreen) {
@@ -265,6 +252,9 @@ private fun HomeContent(
         contentPadding = contentPadding,
         verticalArrangement = Arrangement.spacedBy(screen.sectionSpacing)
     ) {
+        item(key = "dj-card") {
+            DjHomeCard(modifier = Modifier.padding(horizontal = 16.dp))
+        }
         when (state) {
             is HomeScreenState.Loading -> {
                 item {

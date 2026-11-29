@@ -100,11 +100,12 @@ class ThemePackageRepository(private val dataDir: String, private val cacheDir: 
     /** The bundled Modern theme (`builtin:modern`); no package, nothing to install or remove. */
     val modern: LoadedTheme = BuiltInThemes.loadModern(cacheDir)
 
-    /** The theme to apply for the selected id: a built-in one, an installed one, or null for the plain Millennium look. */
-    fun themeFor(selectedId: String?, installed: List<LoadedTheme>): LoadedTheme? = when {
-        BuiltInThemes.isBuiltIn(selectedId) -> modern
-        else -> installed.firstOrNull { it.id == selectedId }
-    }
+    /**
+     * The theme to apply for the selected id: an installed one, otherwise Modern. Modern is the only
+     * built-in look, so unset, unknown and old Millennium ids all resolve to it.
+     */
+    fun themeFor(selectedId: String?, installed: List<LoadedTheme>): LoadedTheme? =
+        installed.firstOrNull { it.id == selectedId && !BuiltInThemes.isBuiltIn(selectedId) } ?: modern
 
     /** False until the first scan of the themes folder finished, so the UI doesn't flash defaults. */
     private val _ready = MutableStateFlow(false)

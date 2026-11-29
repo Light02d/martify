@@ -31,6 +31,9 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
+import org.jetbrains.compose.resources.stringResource
+import spotube.composeapp.generated.resources.Res
+import spotube.composeapp.generated.resources.dj_voice_prompt
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -120,19 +123,20 @@ class AndroidDjSpeechEngine(private val context: Context) : DjSpeechEngine {
 @Composable
 actual fun rememberDjVoiceInput(onResult: (String) -> Unit): (() -> Unit)? {
     val callback = rememberUpdatedState(onResult)
+    val prompt = stringResource(Res.string.dj_voice_prompt)
     val launcher = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
         if (result.resultCode != Activity.RESULT_OK) return@rememberLauncherForActivityResult
         result.data?.getStringArrayListExtra(RecognizerIntent.EXTRA_RESULTS)?.firstOrNull()
             ?.takeIf { it.isNotBlank() }
             ?.let { callback.value(it) }
     }
-    return remember(launcher) {
+    return remember(launcher, prompt) {
         {
             // The system recognizer asks for the microphone itself, so the app needs no permission.
             val intent = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH)
                 .putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
                 .putExtra(RecognizerIntent.EXTRA_LANGUAGE, Locale.getDefault().toLanguageTag())
-                .putExtra(RecognizerIntent.EXTRA_PROMPT, "Ask the DJ for anything")
+                .putExtra(RecognizerIntent.EXTRA_PROMPT, prompt)
                 .putExtra(RecognizerIntent.EXTRA_MAX_RESULTS, 1)
             try {
                 launcher.launch(intent)
