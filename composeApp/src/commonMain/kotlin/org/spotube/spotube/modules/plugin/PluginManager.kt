@@ -111,6 +111,9 @@ import spotube.composeapp.generated.resources.update_action_update
  */
 const val PLUGIN_API_VERSION = "0.2.0"
 
+/** Oldest 0.x plugin API minor that still runs on this app: 0.2.0's changes are additive. */
+private const val OLDEST_COMPATIBLE_PLUGIN_API_MINOR = 1
+
 interface PluginProvider {
     val selectedMetadataPlugin: StateFlow<PluginService?>
 }
@@ -831,7 +834,11 @@ class PluginManager(
         }
 
         val compatible = if (pluginApiVersion.major == 0 || appApiVersion.major == 0) {
-            pluginApiVersion.major == appApiVersion.major && pluginApiVersion.minor == appApiVersion.minor
+            // 0.x minors are breaking by default, but 0.2.0 only added the opt-in NewPipe host API
+            // (bound only for plugins that declare the `newpipe` capability), so plugins built for
+            // 0.1.x run unchanged. Accept every minor from OLDEST_COMPATIBLE_PLUGIN_API_MINOR up.
+            pluginApiVersion.major == appApiVersion.major &&
+                pluginApiVersion.minor in OLDEST_COMPATIBLE_PLUGIN_API_MINOR..appApiVersion.minor
         } else {
             pluginApiVersion.major == appApiVersion.major
         }
