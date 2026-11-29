@@ -152,6 +152,7 @@ val sidebarTabs = tabs + listOf(
     )
 )
 val bottombarTabs = tabs + listOf(
+    NavigationItem.Tab<Any>(Res.string.dj_screen_title, Iconsax.IconsaxMagic, Routes.Dj),
     NavigationItem.Tab<Any>(Res.string.library_toolbar_compact_title, Iconsax.IconsaxMusicLibrary, Routes.Library),
     NavigationItem.Tab(Res.string.settings_screen_title, Iconsax.IconsaxSetting2, Routes.Settings)
 )
