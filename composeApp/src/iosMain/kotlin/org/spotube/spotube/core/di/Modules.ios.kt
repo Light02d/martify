@@ -35,4 +35,5 @@ actual val platformModules = module {
     single<LocalMediaDiscoveryService> { IosLocalMediaDiscoveryService() }
     single<ShareService> { IosShareService() }
     single<org.spotube.spotube.core.dj.DjSpeechEngine> { org.spotube.spotube.core.dj.IosDjSpeechEngine() }
+    single<org.spotube.spotube.core.dj.DjNeuralVoiceEngine> { org.spotube.spotube.core.dj.IosNeuralVoiceEngine() }
 }

@@ -18,6 +18,7 @@
 package org.spotube.spotube.core.ui.theming.engine
 
 import androidx.compose.runtime.Immutable
+import org.spotube.spotube.modules.settings.normalizeSelectedThemeId
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -130,11 +131,12 @@ class ThemeRuntime(settings: UserSettingsSource, themes: ThemePackageRepository)
     /** What decides the compiled result; anything else in settings is ignored (and never recompiles). */
     private data class Selection(val id: String?, val palette: MillenniumPalette, val parameters: Map<String, String>)
 
-    val precompiled: StateFlow<PrecompiledTheme> = combine(
-        settings.userSettings.map { Selection(it.selectedThemeId, it.palette, parametersFor(it.selectedThemeId, it.themeParameters)) }
-            .distinctUntilChanged(),
-        themes.installed,
-    ) { selection, installed -> Pair(themes.themeFor(selection.id, installed), selection) }
+    // The id is normalized first: unset, unknown and old Millennium ids all mean Modern, and Modern's
+    // parameters are stored under its own id, so reading them by the raw setting would never find them.
+    val precompiled: StateFlow<PrecompiledTheme> = combine(settings.userSettings, themes.installed) { userSettings, installed ->
+        val id = normalizeSelectedThemeId(userSettings.selectedThemeId, installed.map { it.id })
+        Pair(themes.themeFor(id, installed), Selection(id, userSettings.palette, parametersFor(id, userSettings.themeParameters)))
+    }
         .distinctUntilChanged { a, b -> a.first === b.first && a.second == b.second }
         .mapLatest { (loaded, selection) -> PrecompiledTheme.create(loaded, selection.palette, selection.parameters) }
         .stateIn(scope, SharingStarted.Eagerly, PrecompiledTheme.create(null, settings.userSettings.value.palette))

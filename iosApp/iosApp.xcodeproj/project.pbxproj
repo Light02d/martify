@@ -8,6 +8,7 @@
 
 /* Begin PBXBuildFile section */
 		EC1521163DBA0344F6C5A520 /* Pods_iosApp.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 3F2995B965BD790B4CF9EE4E /* Pods_iosApp.framework */; };
+		C127B51C505AD2A533AC4AE1 /* sherpa-onnx in Frameworks */ = {isa = PBXBuildFile; productRef = 42080B461E04E9683F4172B5 /* sherpa-onnx */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
@@ -51,6 +52,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				EC1521163DBA0344F6C5A520 /* Pods_iosApp.framework in Frameworks */,
+				C127B51C505AD2A533AC4AE1 /* sherpa-onnx in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -116,6 +118,9 @@
 				5BB730BF90365122B74925FF /* iosApp */,
 			);
 			name = iosApp;
+			packageProductDependencies = (
+				42080B461E04E9683F4172B5 /* sherpa-onnx */,
+			);
 			productName = iosApp;
 			productReference = 11DF02E4B44E5BCF61736473 /* Spotube.app */;
 			productType = "com.apple.product-type.application";
@@ -144,6 +149,9 @@
 			);
 			mainGroup = EFA169D322B90F32841D602F;
 			minimizedProjectReferenceProxies = 1;
+			packageReferences = (
+				F41165958CE4E758682ED9F1 /* XCRemoteSwiftPackageReference "sherpa-onnx" */,
+			);
 			preferredProjectObjectVersion = 77;
 			productRefGroup = 835615636B5FE86AA850B7DB /* Products */;
 			projectDirPath = "";
@@ -439,6 +447,25 @@
 			defaultConfigurationName = Release;
 		};
 /* End XCConfigurationList section */
+
+/* Begin XCRemoteSwiftPackageReference section */
+		F41165958CE4E758682ED9F1 /* XCRemoteSwiftPackageReference "sherpa-onnx" */ = {
+			isa = XCRemoteSwiftPackageReference;
+			repositoryURL = "https://github.com/k2-fsa/sherpa-onnx";
+			requirement = {
+				kind = exactVersion;
+				version = 2.0.2;
+			};
+		};
+/* End XCRemoteSwiftPackageReference section */
+
+/* Begin XCSwiftPackageProductDependency section */
+		42080B461E04E9683F4172B5 /* sherpa-onnx */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = F41165958CE4E758682ED9F1 /* XCRemoteSwiftPackageReference "sherpa-onnx" */;
+			productName = "sherpa-onnx";
+		};
+/* End XCSwiftPackageProductDependency section */
 	};
 	rootObject = B056E79C138AE849968965F1 /* Project object */;
 }

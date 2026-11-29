@@ -57,14 +57,16 @@ class ThemeRuntimeTest {
 
     @Test
     fun selectingATheme_compilesOnce_andUnrelatedSettingsDoNotRecompile() = runBlocking {
+        // No selection means Modern, the only built-in look.
         val settings = FakeSettings(UserSettings())
         val rt = runtime(settings)
-        val stock = rt.precompiled.value
-        assertEquals(null, stock.loaded)
-
-        settings.userSettings.value = settings.userSettings.value.copy(selectedThemeId = BuiltInThemes.MODERN_ID)
         val modern = withTimeout(10_000) { rt.precompiled.first { it.loaded != null } }
         assertEquals("Modern", modern.loaded?.name)
+
+        // Selecting Modern explicitly is the same selection: no recompile.
+        settings.userSettings.value = settings.userSettings.value.copy(selectedThemeId = BuiltInThemes.MODERN_ID)
+        delay(300)
+        assertSame(modern, rt.precompiled.value)
 
         // Changing something the theme doesn't depend on must not produce a new compiled theme.
         settings.userSettings.value = settings.userSettings.value.copy(jamParticipantName = "x")
@@ -107,6 +109,22 @@ class ThemeRuntimeTest {
         assertEquals(true, flagged("""{"components":{"card":{"rules":[{"when":{"var":"ctx.player.isPlaying"},"set":{"borderWidth":2}}]}}}"""))
         assertEquals(true, flagged("""{"components":{"card":{"rules":[{"when":{"var":"ctx.env.compact"},"set":{"borderWidth":2}}]}}}"""))
         assertEquals(false, flagged("""{"components":{"card":{"base":{"borderWidth":2}}}}"""))
+    }
+
+    @Test
+    fun modernParametersApplyWhenTheSavedSelectionIsTheOldMillenniumId() = runBlocking {
+        // Installs from before Modern became the only look still have the Millennium id (or none) saved.
+        for (legacy in listOf(null, BuiltInThemes.MILLENNIUM_ID)) {
+            val settings = FakeSettings(
+                UserSettings(
+                    selectedThemeId = legacy,
+                    themeParameters = mapOf("${BuiltInThemes.MODERN_ID}.accent" to "green", "${BuiltInThemes.MODERN_ID}.radius" to "12"),
+                )
+            )
+            val rt = runtime(settings)
+            val compiled = withTimeout(10_000) { rt.precompiled.first { it.loaded != null } }
+            assertEquals(mapOf("accent" to "green", "radius" to "12"), compiled.parameters, "'$legacy'")
+        }
     }
 
     @Test

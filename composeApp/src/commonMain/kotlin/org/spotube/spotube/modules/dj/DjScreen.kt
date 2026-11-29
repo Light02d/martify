@@ -58,7 +58,10 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import coil3.compose.AsyncImage
 import com.composeunstyled.Text
 import org.jetbrains.compose.resources.stringResource
+import org.koin.compose.koinInject
 import org.koin.compose.viewmodel.koinViewModel
+import org.spotube.spotube.core.navigation.NavigationCommands
+import org.spotube.spotube.core.navigation.Routes
 import org.spotube.millennium.composables.MillenniumButton
 import org.spotube.millennium.composables.MillenniumButtonStyle
 import org.spotube.millennium.composables.MillenniumIconButton
@@ -78,6 +81,9 @@ import org.spotube.spotube.core.dj.DjSet
 import org.spotube.spotube.core.dj.DjSetKind
 import org.spotube.spotube.core.dj.DjVoice
 import org.spotube.spotube.core.dj.DjVoiceQuality
+import org.spotube.spotube.core.dj.DjVoicePackState
+import org.spotube.millennium.composables.MillenniumProgress
+import androidx.compose.foundation.layout.height
 import org.spotube.spotube.core.dj.rememberDjVoiceInput
 import org.spotube.spotube.core.ui.component.ApplicationMainBar
 import org.spotube.spotube.core.ui.theming.AppIcon
@@ -101,14 +107,14 @@ fun DjScreen() {
     val voices by viewModel.voices.collectAsStateWithLifecycle()
     val speechAvailable by viewModel.speechAvailable.collectAsStateWithLifecycle()
     val shellBottomInset = LocalAppShellBottomInset.current
-    var showSettings by remember { mutableStateOf(false) }
+    val navigationCommands = koinInject<NavigationCommands>()
     val listen = rememberDjVoiceInput(onResult = viewModel::sendVoiceRequest)
 
     Column(Modifier.fillMaxSize().appBackground()) {
         ApplicationMainBar(
             title = { Text(stringResource(Res.string.dj_screen_title)) },
             actions = {
-                MillenniumIconButton(onClick = { showSettings = !showSettings }, style = MillenniumIconButtonStyle.Quiet) {
+                MillenniumIconButton(onClick = { navigationCommands.navigateTo(Routes.DjSettings) }, style = MillenniumIconButtonStyle.Quiet) {
                     AppIcon(imageVector = Iconsax.IconsaxSetting2, contentDescription = stringResource(Res.string.dj_settings_title))
                 }
             }
@@ -153,15 +159,38 @@ fun DjScreen() {
                         )
                     }
                 }
+            }
+        }
+    }
+}
 
-                if (showSettings) {
-                    SettingsPanel(
-                        settings = state.settings,
-                        voices = voices,
-                        historyCount = state.historyTrackCount,
-                        viewModel = viewModel,
-                    )
-                }
+/** DJ settings as their own full page, opened from the gear on the DJ screen. */
+@Composable
+fun DjSettingsScreen() {
+    val viewModel = koinViewModel<DjViewModel>()
+    val state by viewModel.uiState.collectAsStateWithLifecycle()
+    val voices by viewModel.visibleVoices.collectAsStateWithLifecycle()
+    val showAllLanguages by viewModel.showAllLanguages.collectAsStateWithLifecycle()
+    val michael by viewModel.michael.collectAsStateWithLifecycle()
+    val shellBottomInset = LocalAppShellBottomInset.current
+
+    Column(Modifier.fillMaxSize().appBackground()) {
+        ApplicationMainBar(title = { Text(stringResource(Res.string.dj_settings_title)) })
+        Column(
+            Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState())
+                .padding(horizontal = 16.dp)
+                .padding(top = 20.dp, bottom = shellBottomInset + 20.dp),
+            horizontalAlignment = Alignment.CenterHorizontally
+        ) {
+            Column(Modifier.widthIn(max = 560.dp).fillMaxWidth()) {
+                SettingsPanel(
+                    settings = state.settings,
+                    voices = voices,
+                    showAllLanguages = showAllLanguages,
+                    michael = michael,
+                    historyCount = state.historyTrackCount,
+                    viewModel = viewModel,
+                )
             }
         }
     }
@@ -377,10 +406,46 @@ private fun RequestPanel(viewModel: DjViewModel, busy: Boolean, onListen: (() ->
 }
 
 @Composable
-private fun SettingsPanel(settings: UserSettings, voices: List<DjVoice>, historyCount: Int, viewModel: DjViewModel) {
-    var showVoices by remember { mutableStateOf(false) }
+private fun SettingsPanel(
+    settings: UserSettings,
+    voices: List<DjVoice>,
+    showAllLanguages: Boolean,
+    michael: DjVoicePackState,
+    historyCount: Int,
+    viewModel: DjViewModel,
+) {
     DjPanel {
-        Text(stringResource(Res.string.dj_settings_title), style = AppTheme.typography.titleMedium, color = AppTheme.colors.onSurface)
+        // Voice first and always open: it's the setting people come here for.
+        Text(stringResource(Res.string.dj_settings_voice), style = AppTheme.typography.labelMedium, color = AppTheme.colors.onSurfaceVariant)
+        if (michael !is DjVoicePackState.Unsupported) {
+            MichaelCard(
+                state = michael,
+                selected = settings.djVoiceId == viewModel.michaelVoiceId,
+                sizeMb = viewModel.michaelSizeMb,
+                onInstall = viewModel::installMichael,
+                onCancel = viewModel::cancelMichael,
+                onUse = viewModel::useMichael,
+                onRemove = viewModel::removeMichael,
+            )
+        }
+        if (voices.none { it.quality > DjVoiceQuality.STANDARD }) {
+            Text(stringResource(Res.string.dj_voice_download_hint), style = AppTheme.typography.bodySmall, color = AppTheme.colors.onSurfaceVariant)
+        }
+        Column(Modifier.fillMaxWidth().heightIn(max = 320.dp).verticalScroll(rememberScrollState())) {
+            VoiceRow(stringResource(Res.string.dj_voice_default), selected = settings.djVoiceId.isBlank()) { viewModel.setVoice("") }
+            voices.forEach { voice ->
+                VoiceRow(voice.labelWithQuality(), selected = settings.djVoiceId == voice.id) { viewModel.setVoice(voice.id) }
+            }
+        }
+        MillenniumSwitch(
+            checked = showAllLanguages,
+            onCheckedChange = viewModel::setShowAllLanguages,
+            label = stringResource(Res.string.dj_voice_show_all)
+        )
+        MillenniumButton(onClick = viewModel::previewVoice, style = MillenniumButtonStyle.Secondary) {
+            Text(stringResource(Res.string.dj_voice_preview))
+        }
+        MillenniumSeparator()
 
         Text(stringResource(Res.string.dj_settings_commentary), style = AppTheme.typography.labelMedium, color = AppTheme.colors.onSurfaceVariant)
         val levels = DjCommentaryLevel.entries
@@ -414,32 +479,6 @@ private fun SettingsPanel(settings: UserSettings, voices: List<DjVoice>, history
                         DjPersona.CHILL -> Res.string.dj_persona_chill
                         DjPersona.STORYTELLER -> Res.string.dj_persona_story
                     }))
-                }
-            }
-        }
-
-        Row(
-            Modifier.fillMaxWidth().clickable { showVoices = !showVoices }.padding(vertical = 4.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Column(Modifier.weight(1f)) {
-                Text(stringResource(Res.string.dj_settings_voice), style = AppTheme.typography.bodyMedium, color = AppTheme.colors.onSurface)
-                Text(
-                    voices.firstOrNull { it.id == settings.djVoiceId }?.labelWithQuality() ?: stringResource(Res.string.dj_voice_default),
-                    style = AppTheme.typography.bodySmall,
-                    color = AppTheme.colors.onSurfaceVariant
-                )
-            }
-            Text(if (showVoices) "▴" else "▾", color = AppTheme.colors.onSurfaceVariant)
-        }
-        if (voices.none { it.quality > DjVoiceQuality.STANDARD }) {
-            Text(stringResource(Res.string.dj_voice_download_hint), style = AppTheme.typography.bodySmall, color = AppTheme.colors.onSurfaceVariant)
-        }
-        if (showVoices) {
-            Column(Modifier.fillMaxWidth().heightIn(max = 260.dp).verticalScroll(rememberScrollState())) {
-                VoiceRow(stringResource(Res.string.dj_voice_default), selected = settings.djVoiceId.isBlank()) { viewModel.setVoice("") }
-                voices.forEach { voice ->
-                    VoiceRow(voice.labelWithQuality(), selected = settings.djVoiceId == voice.id) { viewModel.setVoice(voice.id) }
                 }
             }
         }
@@ -492,6 +531,77 @@ private fun LlmSettings(settings: UserSettings, viewModel: DjViewModel) {
         onClick = { viewModel.setLlm(endpoint.text.toString(), apiKey.text.toString(), model.text.toString()) },
         style = MillenniumButtonStyle.Secondary
     ) { Text(stringResource(Res.string.dj_llm_save)) }
+}
+
+/** Michael (Kokoro): install with progress, then choose, preview through the button below, or remove. */
+@Composable
+private fun MichaelCard(
+    state: DjVoicePackState,
+    selected: Boolean,
+    sizeMb: Int,
+    onInstall: () -> Unit,
+    onCancel: () -> Unit,
+    onUse: () -> Unit,
+    onRemove: () -> Unit,
+) {
+    val accent = MillenniumTheme.colors.accent
+    Column(
+        Modifier.fillMaxWidth().clip(RoundedCornerShape(8.dp))
+            .background(accent.copy(alpha = if (selected) 0.22f else 0.10f))
+            .padding(12.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp)
+    ) {
+        Text(
+            stringResource(Res.string.dj_michael_title),
+            style = AppTheme.typography.titleSmall.copy(fontWeight = FontWeight.SemiBold),
+            color = AppTheme.colors.onSurface
+        )
+        Text(stringResource(Res.string.dj_michael_subtitle), style = AppTheme.typography.bodySmall, color = AppTheme.colors.onSurfaceVariant)
+        when (state) {
+            DjVoicePackState.NotInstalled, DjVoicePackState.Unsupported -> MillenniumButton(onClick = onInstall) {
+                Text(stringResource(Res.string.dj_michael_install, sizeMb))
+            }
+            is DjVoicePackState.Downloading -> {
+                MillenniumProgress(progress = state.progress, modifier = Modifier.fillMaxWidth().height(6.dp))
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(
+                        stringResource(
+                            Res.string.dj_michael_downloading,
+                            (state.downloadedBytes / 1_000_000).toInt(),
+                            (state.totalBytes / 1_000_000).toInt()
+                        ),
+                        style = AppTheme.typography.bodySmall,
+                        color = AppTheme.colors.onSurfaceVariant,
+                        modifier = Modifier.weight(1f)
+                    )
+                    MillenniumButton(onClick = onCancel, style = MillenniumButtonStyle.Secondary) {
+                        Text(stringResource(Res.string.dj_michael_cancel))
+                    }
+                }
+            }
+            is DjVoicePackState.Failed -> {
+                Text(stringResource(Res.string.dj_michael_failed), style = AppTheme.typography.bodySmall, color = AppTheme.colors.error)
+                MillenniumButton(onClick = onInstall) { Text(stringResource(Res.string.dj_michael_retry)) }
+            }
+            DjVoicePackState.Installed -> Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                if (selected) {
+                    Text(
+                        stringResource(Res.string.dj_michael_in_use),
+                        style = AppTheme.typography.labelLarge,
+                        color = AppTheme.colors.primary,
+                        modifier = Modifier.weight(1f)
+                    )
+                } else {
+                    MillenniumButton(onClick = onUse, modifier = Modifier.weight(1f)) {
+                        Text(stringResource(Res.string.dj_michael_use))
+                    }
+                }
+                MillenniumButton(onClick = onRemove, style = MillenniumButtonStyle.Secondary) {
+                    Text(stringResource(Res.string.dj_michael_remove))
+                }
+            }
+        }
+    }
 }
 
 @Composable

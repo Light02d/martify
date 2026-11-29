@@ -40,6 +40,7 @@ actual val platformModules = module {
     single<LocalMediaDiscoveryService> { JvmLocalMediaDiscoveryService() }
     single<ShareService> { JvmShareService() }
     single<org.spotube.spotube.core.dj.DjSpeechEngine> { org.spotube.spotube.core.dj.JvmDjSpeechEngine() }
+    single<org.spotube.spotube.core.dj.DjNeuralVoiceEngine> { org.spotube.spotube.core.dj.UnsupportedNeuralVoiceEngine }
     single { SystemTrayService(get(), get(), get()) }
     single { SystemMediaControlService(get()) } withOptions { createdAtStart() }
 }

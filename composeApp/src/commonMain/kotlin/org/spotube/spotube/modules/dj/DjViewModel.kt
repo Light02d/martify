@@ -19,6 +19,7 @@ package org.spotube.spotube.modules.dj
 
 import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.foundation.text.input.clearText
+import androidx.compose.ui.text.intl.Locale
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -35,6 +36,11 @@ import org.spotube.spotube.core.dj.DjService
 import org.spotube.spotube.core.dj.DjSessionState
 import org.spotube.spotube.core.dj.DjSpeechEngine
 import org.spotube.spotube.core.dj.DjVoice
+import org.spotube.spotube.core.dj.DjVoicePackManager
+import org.spotube.spotube.core.dj.DjVoicePackState
+import org.spotube.spotube.core.i18n.getString
+import spotube.composeapp.generated.resources.Res
+import spotube.composeapp.generated.resources.dj_voice_preview_line
 import org.spotube.spotube.modules.settings.DjCommentaryLevel
 import org.spotube.spotube.modules.settings.DjPersona
 import org.spotube.spotube.modules.settings.SettingsRepository
@@ -52,8 +58,28 @@ class DjViewModel(
     private val settingsRepository: SettingsRepository,
     private val speechEngine: DjSpeechEngine,
     private val historyRepository: DjHistoryRepository,
+    private val voicePack: DjVoicePackManager,
     audioPlayerQueue: AudioPlayerQueue,
 ) : ViewModel() {
+
+    /** Michael (Kokoro): install state, size and the id stored when he's the chosen voice. */
+    val michael: StateFlow<DjVoicePackState> = voicePack.state
+    val michaelVoiceId: String = voicePack.pack.voiceId
+    val michaelSizeMb: Int = (voicePack.pack.totalBytes / 1_000_000).toInt()
+
+    fun installMichael() = voicePack.install()
+    fun cancelMichael() = voicePack.cancel()
+    fun useMichael() = setVoice(michaelVoiceId)
+
+    fun removeMichael() {
+        voicePack.remove()
+        if (settingsRepository.userSettings.value.djVoiceId == michaelVoiceId) setVoice("")
+    }
+
+    /** Speaks a short sample with whatever voice is selected now. */
+    fun previewVoice() {
+        viewModelScope.launch { djService.preview(getString(Res.string.dj_voice_preview_line)) }
+    }
 
     val requestInput = TextFieldState()
 
@@ -73,6 +99,26 @@ class DjViewModel(
 
     private val _voices = MutableStateFlow<List<DjVoice>>(emptyList())
     val voices = _voices.asStateFlow()
+
+    private val _showAllLanguages = MutableStateFlow(false)
+    val showAllLanguages = _showAllLanguages.asStateFlow()
+    private val deviceLanguage = Locale.current.language.lowercase()
+
+    /**
+     * The voices to list: only the device's language unless the listener asks for all of them
+     * (phones ship a basic voice for dozens of languages). Falls back to everything when none match.
+     */
+    val visibleVoices: StateFlow<List<DjVoice>> = combine(_voices, _showAllLanguages) { all, showAll ->
+        if (showAll) all
+        else all.filter { voiceLanguage(it) == deviceLanguage }.ifEmpty { all }
+    }.stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
+
+    fun setShowAllLanguages(show: Boolean) {
+        _showAllLanguages.value = show
+    }
+
+    private fun voiceLanguage(voice: DjVoice): String? =
+        voice.language?.lowercase()?.substringBefore('-')?.substringBefore('_')
     private val _speechAvailable = MutableStateFlow(true)
     val speechAvailable = _speechAvailable.asStateFlow()
 

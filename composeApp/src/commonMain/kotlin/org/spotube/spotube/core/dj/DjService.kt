@@ -83,6 +83,8 @@ class DjService(
     private val commentary: DjCommentary,
     private val llmClient: DjLlmClient,
     private val speechEngine: DjSpeechEngine,
+    private val neuralVoice: DjNeuralVoiceEngine,
+    private val voicePack: DjVoicePackManager,
     private val scope: CoroutineScope = CoroutineScope(SupervisorJob() + Dispatchers.IO),
 ) : KoinComponent {
     private val logger by injectLogger<DjService>()
@@ -408,7 +410,9 @@ class DjService(
                 ) ?: s
             }
         }
-        if (!speechEngine.isAvailable()) {
+        // The installed neural voice (Michael) when it's the chosen one, otherwise the system voice.
+        val neural = settings.djVoiceId == voicePack.pack.voiceId && voicePack.isInstalled && neuralVoice.isSupported
+        if (!neural && !speechEngine.isAvailable()) {
             _state.update { s -> (s as? DjSessionState.Live)?.copy(speaking = false) ?: s }
             return
         }
@@ -416,9 +420,16 @@ class DjService(
         val volume = audioPlayer.volumeFlow.value
         try {
             if (shouldDuck) audioPlayer.setVolume(volume * DUCKED_VOLUME)
-            speechEngine.speak(line, settings.djVoiceId, settings.djSpeechRate)
+            if (neural) {
+                neuralVoice.speak(line, voicePack.pack, voicePack.modelDir, settings.djSpeechRate)
+            } else {
+                // A neural voice id is meaningless to the system engine; it then uses its best voice.
+                val systemVoiceId = settings.djVoiceId.takeUnless { it == voicePack.pack.voiceId }.orEmpty()
+                speechEngine.speak(line, systemVoiceId, settings.djSpeechRate)
+            }
         } catch (e: CancellationException) {
             speechEngine.stop()
+            neuralVoice.stop()
             throw e
         } catch (e: Exception) {
             logger.w(e) { "DJ speech failed" }
@@ -434,6 +445,13 @@ class DjService(
         speechJob?.cancel()
         speechJob = null
         speechEngine.stop()
+        neuralVoice.stop()
+    }
+
+    /** Speaks [line] once with the current voice settings, for the "Preview" button in DJ settings. */
+    fun preview(line: String) {
+        stopSpeech()
+        speechJob = scope.launch { speakLine(line, duck = true, addToTranscript = false) }
     }
 
     private fun setBusy(busy: Boolean, notice: String? = null) {

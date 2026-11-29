@@ -34,6 +34,7 @@ actual val platformModules = module {
     single<LocalMediaDiscoveryService> { AndroidLocalMediaDiscoveryService(get()) }
     single<ShareService> { AndroidShareService(get()) }
     single<org.spotube.spotube.core.dj.DjSpeechEngine> { org.spotube.spotube.core.dj.AndroidDjSpeechEngine(get<Context>()) }
+    single<org.spotube.spotube.core.dj.DjNeuralVoiceEngine> { org.spotube.spotube.core.dj.UnsupportedNeuralVoiceEngine }
     single {
         MediaBrowseHelper(
             pluginManager = get(),

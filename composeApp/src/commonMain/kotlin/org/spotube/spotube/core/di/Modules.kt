@@ -359,7 +359,16 @@ val sharedModules = module {
             historyRepository = get(),
             commentary = get(),
             llmClient = get(),
-            speechEngine = get())
+            speechEngine = get(),
+            neuralVoice = get(),
+            voicePack = get())
+    }
+    single {
+        org.spotube.spotube.core.dj.DjVoicePackManager(
+            paths = get(),
+            httpClientFactory = get(),
+            engine = get(),
+            pack = org.spotube.spotube.core.dj.KokoroVoices.MICHAEL)
     }
     viewModelOf(::DjViewModel)
     viewModelOf(::DjQuickControlsViewModel)

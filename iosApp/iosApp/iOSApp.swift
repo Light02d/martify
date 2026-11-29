@@ -20,6 +20,7 @@ import ComposeApp
 struct iOSApp: App {
     init() {
         registerNativePlayerEngine()
+        registerNeuralVoice()
     }
 
     var body: some Scene {
