@@ -1371,7 +1371,10 @@
     <string name="dj_persona_chill">Chill</string>
     <string name="dj_persona_story">Storyteller</string>
     <string name="dj_settings_voice">Voice</string>
-    <string name="dj_voice_default">System default</string>
+    <string name="dj_voice_default">Automatic (most natural voice installed)</string>
+    <string name="dj_voice_quality_premium">%1$s · Premium</string>
+    <string name="dj_voice_quality_enhanced">%1$s · Enhanced</string>
+    <string name="dj_voice_download_hint">Only basic voices are installed, which can sound robotic. For a natural voice, download one: on iPhone in Settings → Accessibility → Read &amp; Speak (Spoken Content) → Voices → pick a voice marked Enhanced or Premium; on Android in Settings → Text-to-speech → Speech services by Google → Install voice data. The DJ uses the best one automatically.</string>
     <string name="dj_settings_rate">Speaking speed: %1$sx</string>
     <string name="dj_settings_duck">Lower the music while the DJ talks</string>
     <string name="dj_settings_history">Listening history: %1$d tracks, stored only on this device.</string>

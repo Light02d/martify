@@ -19,8 +19,16 @@ package org.spotube.spotube.core.dj
 
 import androidx.compose.runtime.Composable
 
+/** How natural a voice sounds. Compact system voices are STANDARD and sound robotic. */
+enum class DjVoiceQuality { STANDARD, ENHANCED, PREMIUM }
+
 /** A text-to-speech voice the platform offers. */
-data class DjVoice(val id: String, val name: String, val language: String?)
+data class DjVoice(
+    val id: String,
+    val name: String,
+    val language: String?,
+    val quality: DjVoiceQuality = DjVoiceQuality.STANDARD,
+)
 
 /**
  * The DJ's voice: the platform's own text-to-speech (Android TextToSpeech, iOS

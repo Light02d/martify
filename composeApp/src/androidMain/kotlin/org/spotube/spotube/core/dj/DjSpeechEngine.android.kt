@@ -25,6 +25,7 @@ import android.os.Bundle
 import android.speech.RecognizerIntent
 import android.speech.tts.TextToSpeech
 import android.speech.tts.UtteranceProgressListener
+import android.speech.tts.Voice
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.runtime.Composable
@@ -66,16 +67,36 @@ class AndroidDjSpeechEngine(private val context: Context) : DjSpeechEngine {
 
     override suspend fun isAvailable(): Boolean = engine() != null
 
-    override suspend fun voices(): List<DjVoice> = engine()?.voices.orEmpty()
-        .filter { !it.isNetworkConnectionRequired }
-        .sortedWith(compareBy({ it.locale.language != Locale.getDefault().language }, { it.name }))
-        .map { DjVoice(id = it.name, name = it.name, language = it.locale.toLanguageTag()) }
+    override suspend fun voices(): List<DjVoice> = engine()?.let { installedVoices(it) }.orEmpty()
+        .map { DjVoice(id = it.name, name = it.name, language = it.locale.toLanguageTag(), quality = it.djQuality()) }
+        .sortedWith(compareByDescending<DjVoice> { it.quality }.thenBy { it.language }.thenBy { it.name })
+
+    /** Voices that work offline and are actually downloaded. */
+    private fun installedVoices(engine: TextToSpeech): List<Voice> = engine.voices.orEmpty()
+        .filter { !it.isNetworkConnectionRequired && TextToSpeech.Engine.KEY_FEATURE_NOT_INSTALLED !in it.features.orEmpty() }
+
+    /**
+     * The most natural installed voice for the device's language. The engine's default voice is
+     * often a low-quality one even when better voices are installed.
+     */
+    private fun bestVoice(engine: TextToSpeech): Voice? {
+        val locale = Locale.getDefault()
+        val sameLanguage = installedVoices(engine).filter { it.locale.language == locale.language }
+        return sameLanguage.maxWithOrNull(
+            compareBy<Voice> { it.quality }.thenBy { it.locale.country == locale.country }.thenBy { it.latency * -1 }
+        )
+    }
+
+    private fun Voice.djQuality(): DjVoiceQuality = when {
+        quality >= Voice.QUALITY_VERY_HIGH -> DjVoiceQuality.PREMIUM
+        quality >= Voice.QUALITY_HIGH -> DjVoiceQuality.ENHANCED
+        else -> DjVoiceQuality.STANDARD
+    }
 
     override suspend fun speak(text: String, voiceId: String, rate: Float) {
         val engine = engine() ?: return
-        if (voiceId.isNotBlank()) {
-            engine.voices?.firstOrNull { it.name == voiceId }?.let { engine.voice = it }
-        }
+        val chosen = voiceId.takeIf { it.isNotBlank() }?.let { id -> engine.voices?.firstOrNull { it.name == id } }
+        (chosen ?: bestVoice(engine))?.let { engine.voice = it }
         engine.setSpeechRate(rate.coerceIn(0.5f, 2f))
         val id = UUID.randomUUID().toString()
         val done = CompletableDeferred<Unit>()

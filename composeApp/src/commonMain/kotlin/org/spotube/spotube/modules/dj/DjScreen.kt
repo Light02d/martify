@@ -77,6 +77,7 @@ import org.spotube.spotube.core.dj.DjSessionState
 import org.spotube.spotube.core.dj.DjSet
 import org.spotube.spotube.core.dj.DjSetKind
 import org.spotube.spotube.core.dj.DjVoice
+import org.spotube.spotube.core.dj.DjVoiceQuality
 import org.spotube.spotube.core.dj.rememberDjVoiceInput
 import org.spotube.spotube.core.ui.component.ApplicationMainBar
 import org.spotube.spotube.core.ui.theming.AppIcon
@@ -424,18 +425,21 @@ private fun SettingsPanel(settings: UserSettings, voices: List<DjVoice>, history
             Column(Modifier.weight(1f)) {
                 Text(stringResource(Res.string.dj_settings_voice), style = AppTheme.typography.bodyMedium, color = AppTheme.colors.onSurface)
                 Text(
-                    voices.firstOrNull { it.id == settings.djVoiceId }?.label() ?: stringResource(Res.string.dj_voice_default),
+                    voices.firstOrNull { it.id == settings.djVoiceId }?.labelWithQuality() ?: stringResource(Res.string.dj_voice_default),
                     style = AppTheme.typography.bodySmall,
                     color = AppTheme.colors.onSurfaceVariant
                 )
             }
             Text(if (showVoices) "▴" else "▾", color = AppTheme.colors.onSurfaceVariant)
         }
+        if (voices.none { it.quality > DjVoiceQuality.STANDARD }) {
+            Text(stringResource(Res.string.dj_voice_download_hint), style = AppTheme.typography.bodySmall, color = AppTheme.colors.onSurfaceVariant)
+        }
         if (showVoices) {
             Column(Modifier.fillMaxWidth().heightIn(max = 260.dp).verticalScroll(rememberScrollState())) {
                 VoiceRow(stringResource(Res.string.dj_voice_default), selected = settings.djVoiceId.isBlank()) { viewModel.setVoice("") }
                 voices.forEach { voice ->
-                    VoiceRow(voice.label(), selected = settings.djVoiceId == voice.id) { viewModel.setVoice(voice.id) }
+                    VoiceRow(voice.labelWithQuality(), selected = settings.djVoiceId == voice.id) { viewModel.setVoice(voice.id) }
                 }
             }
         }
@@ -502,6 +506,13 @@ private fun VoiceRow(label: String, selected: Boolean, onClick: () -> Unit) {
 }
 
 private fun DjVoice.label() = if (language.isNullOrBlank() || name.contains(language)) name else "$name ($language)"
+
+@Composable
+private fun DjVoice.labelWithQuality(): String = when (quality) {
+    DjVoiceQuality.PREMIUM -> stringResource(Res.string.dj_voice_quality_premium, label())
+    DjVoiceQuality.ENHANCED -> stringResource(Res.string.dj_voice_quality_enhanced, label())
+    DjVoiceQuality.STANDARD -> label()
+}
 
 @Composable
 private fun setKindLabel(kind: DjSetKind): String = stringResource(
